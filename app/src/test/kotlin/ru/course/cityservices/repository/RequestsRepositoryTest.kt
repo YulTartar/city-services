@@ -8,19 +8,17 @@ import org.junit.Test
 import ru.course.cityservices.analytic.FakeAnalytics
 import ru.course.cityservices.domain.*
 import java.io.IOException
-import kotlin.time.Instant
-import kotlinx.coroutines.flow.emptyFlow
 import ru.course.cityservices.network.*
 import ru.course.cityservices.storage.*
 
 private class Replies(var failOnce: Boolean = false) : SyncProtocol {
-    override val events = emptyFlow<RequestDto>()
-    override suspend fun sync(userId: Long, pendingCreates: List<RequestDto>, since: Instant): SyncResponse {
+    override suspend fun changes(userId: Long) = emptyList<RequestDto>()
+    override suspend fun send(row: RequestDto): RequestDto {
         if (failOnce) {
             failOnce = false
             throw IOException()
         }
-        return SyncResponse(pendingCreates, since)
+        return row.copy(serverId = 42L)
     }
 }
 
@@ -31,6 +29,9 @@ private class MemoryDao : HistoryDao() {
     override fun notices(userId: Long) = messages
     override suspend fun find(userId: Long, id: String) =
         rows.value.find { it.userId == userId && it.clientRequestId == id }
+
+    override suspend fun byServerId(userId: Long, serverId: Long) =
+        rows.value.find { it.userId == userId && it.serverId == serverId }
 
     override suspend fun pending(userId: Long) =
         rows.value.filter { it.userId == userId && it.syncState == SyncState.PENDING }
@@ -56,7 +57,7 @@ class RequestsRepositoryTest {
     private val tracker = FakeAnalytics()
 
     @Test
-    fun pendingSurvivesLostResponse() = runTest {
+    fun lostResponseRequiresExplicitRetry() = runTest {
         val repo = RequestsRepository(user, Replies(true), dao, tracker)
         val invalid = repo.submit(1, "", "") as Outcome.Failure
         assertEquals(2, (invalid.problem as Problem.Invalid).messages.size)
@@ -64,7 +65,10 @@ class RequestsRepositoryTest {
         repo.submit(1, "Лампа погасла", "Мира, 4")
         val key = dao.rows.value.single().clientRequestId
         assertEquals(Outcome.Failure(Problem.Offline), repo.sync())
-        assertEquals(SyncState.PENDING, dao.rows.value.single().syncState)
+        assertEquals(SyncState.UNCONFIRMED, dao.rows.value.single().syncState)
+        repo.sync()
+        assertEquals(SyncState.UNCONFIRMED, dao.rows.value.single().syncState)
+        repo.retry(key)
         repo.sync()
         assertEquals(key, dao.rows.value.single().clientRequestId)
         assertEquals(SyncState.SYNCED, dao.rows.value.single().syncState)

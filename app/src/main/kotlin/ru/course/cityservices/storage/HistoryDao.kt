@@ -21,6 +21,9 @@ abstract class HistoryDao {
     @Query("SELECT * FROM requests WHERE userId = :userId AND clientRequestId = :id")
     abstract suspend fun find(userId: Long, id: String): RequestEntity?
 
+    @Query("SELECT * FROM requests WHERE userId = :userId AND serverId = :serverId LIMIT 1")
+    abstract suspend fun byServerId(userId: Long, serverId: Long): RequestEntity?
+
     @Query("UPDATE notifications SET isRead = 1 WHERE userId = :userId AND id = :id")
     abstract suspend fun markRead(userId: Long, id: String)
 

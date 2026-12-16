@@ -3,7 +3,6 @@ package ru.course.cityservices.repository
 import android.database.sqlite.SQLiteException
 import java.util.UUID
 import kotlin.time.Clock
-import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -30,10 +29,10 @@ class RequestsRepository(
     private val session: StateFlow<SessionData?>,
     private val api: SyncProtocol,
     private val dao: HistoryDao,
-    private val analytics: AnalyticsTracker
+    private val analytics: AnalyticsTracker,
+    private val online: () -> Boolean = { true }
 ) {
     private val lock = Mutex()
-    private val cursors = mutableMapOf<Long, Instant>()
 
     fun history(userId: Long, scope: CoroutineScope): StateFlow<History> =
         combine(session, dao.forUser(userId), dao.notices(userId)) { user, rows, notices ->
@@ -63,14 +62,33 @@ class RequestsRepository(
         return operation { dao.markRead(user.userId, id) }
     }
 
-    suspend fun sync(): Outcome<Unit> = lock.withLock {
+    suspend fun retry(key: String): Outcome<Unit> = lock.withLock {
         val id = session.value?.userId ?: return Outcome.Failure(Problem.SignedOut)
         operation {
-            val queue = dao.pending(id).map { it.toDto() }
-            val reply = api.sync(id, queue, cursors[id] ?: Instant.DISTANT_PAST)
+            val row = dao.find(id, key) ?: return@operation
+            if (row.syncState == SyncState.UNCONFIRMED) {
+                dao.save(row.copy(syncState = SyncState.PENDING))
+            }
+        }
+    }
+
+    suspend fun sync(): Outcome<Unit> = lock.withLock {
+        val id = session.value?.userId ?: return Outcome.Failure(Problem.SignedOut)
+        if (!online()) return Outcome.Failure(Problem.Offline)
+        operation {
+            for (row in dao.pending(id)) {
+                if (session.value?.userId != id || !online()) return@operation
+                dao.save(row.copy(syncState = SyncState.UNCONFIRMED))
+                val response = api.send(row.toDto())
+                if (response.userId == id && row.clientRequestId == response.clientRequestId) {
+                    merge(response)
+                }
+            }
             if (session.value?.userId != id) return@operation
-            reply.changes.filter { it.userId == id }.forEach { merge(it) }
-            cursors[id] = reply.cursor
+            val changes = api.changes(id)
+            if (session.value?.userId == id) {
+                changes.filter { it.userId == id }.forEach { merge(it) }
+            }
         }
     }
 
@@ -82,13 +100,14 @@ class RequestsRepository(
 
     private suspend fun merge(row: RequestDto) {
         val old = dao.find(row.userId, row.clientRequestId)
+            ?: row.serverId?.let { dao.byServerId(row.userId, it) }
         if (old == null) {
             dao.save(row.toEntity())
             return
         }
         if (row.status == old.status) {
-            if (old.syncState == SyncState.PENDING) {
-                dao.save(old.copy(syncState = SyncState.SYNCED))
+            if (old.syncState != SyncState.SYNCED) {
+                dao.save(old.copy(syncState = SyncState.SYNCED, serverId = row.serverId))
                 analytics.track("request_created")
             }
             return
@@ -98,11 +117,11 @@ class RequestsRepository(
             return
         }
         val notice = NoticeEntity(
-            "${row.clientRequestId}-${row.status.name}", row.userId,
-            "Заявка №${row.clientRequestId.take(8)}. ${old.status.title} → ${row.status.title}",
+            "${old.clientRequestId}-${row.status.name}", row.userId,
+            "Заявка №${old.serverId ?: old.clientRequestId.take(8)}. ${old.status.title} → ${row.status.title}",
             Clock.System.now()
         )
-        dao.applyChange(old.copy(status = row.status, syncState = SyncState.SYNCED), notice)
+        dao.applyChange(old.copy(status = row.status, syncState = SyncState.SYNCED, serverId = row.serverId ?: old.serverId), notice)
         analytics.track("request_status_changed")
     }
 
