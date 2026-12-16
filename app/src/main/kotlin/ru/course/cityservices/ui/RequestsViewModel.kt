@@ -10,6 +10,7 @@ import kotlinx.coroutines.launch
 import ru.course.cityservices.domain.Outcome
 import ru.course.cityservices.domain.Problem
 import ru.course.cityservices.domain.RequestStatus
+import ru.course.cityservices.domain.RequestValidator
 import ru.course.cityservices.repository.RequestsRepository
 
 class RequestsViewModel(
@@ -33,6 +34,10 @@ class RequestsViewModel(
     fun select(status: RequestStatus?) {
         saved["filter"] = status
     }
+
+    fun commentError(value: String) = RequestValidator.validateComment(value.trim())
+
+    fun addressError(value: String) = RequestValidator.validateAddress(value.trim())
 
     fun clearForm() {
         submitted = false

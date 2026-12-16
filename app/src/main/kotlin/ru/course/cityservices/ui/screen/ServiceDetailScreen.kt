@@ -23,6 +23,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import ru.course.cityservices.domain.Problem
 import ru.course.cityservices.model.ServiceResponse
 import ru.course.cityservices.ui.RequestsViewModel
 import ru.course.cityservices.ui.message
@@ -37,7 +38,10 @@ fun ServiceDetailScreen(
     var comment by rememberSaveable(service.id) { mutableStateOf("") }
     var address by rememberSaveable(service.id) { mutableStateOf("") }
     val sending = viewModel.sending
-    val error = viewModel.formError?.message()
+    val invalid = viewModel.formError is Problem.Invalid
+    val commentError = if (invalid) viewModel.commentError(comment) else null
+    val addressError = if (invalid) viewModel.addressError(address) else null
+    val error = viewModel.formError?.takeUnless { invalid }?.message()
     LaunchedEffect(viewModel.submitted) {
         if (viewModel.submitted) {
             viewModel.clearForm()
@@ -66,6 +70,9 @@ fun ServiceDetailScreen(
         OutlinedTextField(
             modifier = Modifier.fillMaxWidth(),
             value = comment,
+            enabled = !sending,
+            isError = commentError != null,
+            supportingText = commentError?.let { message -> { Text(message) } },
             onValueChange = { value -> comment = value },
             label = {
                 Text(text = "Комментарий")
@@ -76,6 +83,9 @@ fun ServiceDetailScreen(
         OutlinedTextField(
             modifier = Modifier.fillMaxWidth(),
             value = address,
+            enabled = !sending,
+            isError = addressError != null,
+            supportingText = addressError?.let { message -> { Text(message) } },
             onValueChange = { value -> address = value },
             label = {
                 Text(text = "Адрес (улица, дом)")
