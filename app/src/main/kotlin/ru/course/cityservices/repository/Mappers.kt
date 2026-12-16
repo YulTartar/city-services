@@ -8,15 +8,16 @@ import ru.course.cityservices.storage.RequestEntity
 import ru.course.cityservices.storage.SyncState
 
 internal fun RequestDto.toEntity() = RequestEntity(
-    clientRequestId, userId, serviceId, comment, address, createdAt, status, SyncState.SYNCED
+    clientRequestId, userId, serviceId, comment, address, createdAt, status, SyncState.SYNCED, serverId
 )
 
 internal fun RequestEntity.toDto() = RequestDto(
-    clientRequestId, userId, serviceId, comment, address, createdAt, status
+    clientRequestId, userId, serviceId, comment, address, createdAt, status, serverId
 )
 
 internal fun RequestEntity.toItem() = RequestItem(
-    clientRequestId, serviceId, comment, address, createdAt, status, syncState == SyncState.PENDING
+    clientRequestId, serviceId, comment, address, createdAt, status, syncState == SyncState.PENDING,
+    syncState == SyncState.UNCONFIRMED, serverId?.toString() ?: clientRequestId.take(8)
 )
 
 internal fun NoticeEntity.toItem() = Notice(id, text, createdAt, isRead)

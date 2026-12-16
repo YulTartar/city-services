@@ -11,7 +11,7 @@ object HistoryMigration : Migration(1, 2) {
             CREATE TABLE requests (
                 clientRequestId TEXT NOT NULL, userId INTEGER NOT NULL, serviceId INTEGER NOT NULL,
                 comment TEXT NOT NULL, address TEXT NOT NULL, createdAt INTEGER NOT NULL,
-                status TEXT NOT NULL, syncState TEXT NOT NULL,
+                status TEXT NOT NULL, syncState TEXT NOT NULL, serverId INTEGER,
                 PRIMARY KEY(userId, clientRequestId)
             )
             """.trimIndent()
@@ -27,7 +27,8 @@ object HistoryMigration : Migration(1, 2) {
                     ELSE 'CREATED'
                 END,
                 CASE WHEN id >= 1000000000000 AND status = 'Создана'
-                     THEN 'PENDING' ELSE 'SYNCED' END
+                     THEN 'UNCONFIRMED' ELSE 'SYNCED' END,
+                CASE WHEN id >= 1000000000000 AND status = 'Создана' THEN NULL ELSE id END
             FROM previous_requests
             """.trimIndent()
         )

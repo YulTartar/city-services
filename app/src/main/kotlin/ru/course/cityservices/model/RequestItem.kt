@@ -10,7 +10,9 @@ data class RequestItem(
     val address: String,
     val createdAt: Instant,
     val status: RequestStatus,
-    val pending: Boolean
+    val pending: Boolean,
+    val unconfirmed: Boolean,
+    val number: String
 )
 
 data class Notice(val id: String, val text: String, val createdAt: Instant, val isRead: Boolean)

@@ -11,7 +11,8 @@ data class RequestDto(
     val comment: String,
     val address: String,
     val createdAt: Instant,
-    val status: RequestStatus
+    val status: RequestStatus,
+    val serverId: Long? = null
 )
 
 data class SyncResponse(val changes: List<RequestDto>, val cursor: Instant)
