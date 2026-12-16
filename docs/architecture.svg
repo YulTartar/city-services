@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="464pt" height="358pt" viewBox="0 0 464 358">
+<rect width="464" height="358" fill="white"/>
+<rect x="2" y="2" width="460" height="39" fill="white" stroke="black" stroke-width="0.65"/>
+<text x="232" y="18.485" font-family="Times New Roman" font-size="11" text-anchor="middle" font-weight="bold" font-style="normal">CityApplication.onCreate()</text>
+<text x="232" y="31.884999999999998" font-family="Times New Roman" font-size="11" text-anchor="middle" font-weight="normal" font-style="normal">Создание зависимостей и фабрики моделей представления</text>
+<line x1="232" y1="41" x2="232" y2="54" stroke="black" stroke-width="0.8"/>
+<path d="M 232 58 l -3.3 -6.7 h 6.6 Z"/>
+<rect x="2" y="58" width="460" height="39" fill="white" stroke="black" stroke-width="0.65"/>
+<text x="232" y="74.485" font-family="Times New Roman" font-size="11" text-anchor="middle" font-weight="bold" font-style="normal">Интерфейс Jetpack Compose</text>
+<text x="232" y="87.885" font-family="Times New Roman" font-size="11" text-anchor="middle" font-weight="normal" font-style="normal">Вход, каталог, карточка услуги, заявки, уведомления и чат</text>
+<line x1="56" y1="97" x2="56" y2="113" stroke="black" stroke-width="0.8"/>
+<path d="M 56 117 l -3.3 -6.7 h 6.6 Z"/>
+<rect x="1.5" y="117" width="109" height="39" fill="white" stroke="black" stroke-width="0.65"/>
+<text x="56" y="133.485" font-family="Times New Roman" font-size="11" text-anchor="middle" font-weight="bold" font-style="normal">LoginViewModel</text>
+<text x="56" y="146.885" font-family="Times New Roman" font-size="11" text-anchor="middle" font-weight="normal" font-style="normal">Сессия и вход</text>
+<line x1="56" y1="156" x2="56" y2="172" stroke="black" stroke-width="0.8"/>
+<path d="M 56 176 l -3.3 -6.7 h 6.6 Z"/>
+<rect x="1.5" y="176" width="109" height="39" fill="white" stroke="black" stroke-width="0.65"/>
+<text x="56" y="192.485" font-family="Times New Roman" font-size="11" text-anchor="middle" font-weight="bold" font-style="normal">AuthRepository</text>
+<text x="56" y="205.885" font-family="Times New Roman" font-size="11" text-anchor="middle" font-weight="normal" font-style="normal">Данные пользователя</text>
+<line x1="56" y1="215" x2="56" y2="258" stroke="black" stroke-width="0.8"/>
+<path d="M 56 262 l -3.3 -6.7 h 6.6 Z"/>
+<rect x="1.5" y="262" width="109" height="39" fill="white" stroke="black" stroke-width="0.65"/>
+<text x="56" y="278.485" font-family="Times New Roman" font-size="11" text-anchor="middle" font-weight="bold" font-style="normal">SessionStore</text>
+<text x="56" y="291.885" font-family="Times New Roman" font-size="11" text-anchor="middle" font-weight="normal" font-style="normal">DataStore</text>
+<line x1="173" y1="97" x2="173" y2="113" stroke="black" stroke-width="0.8"/>
+<path d="M 173 117 l -3.3 -6.7 h 6.6 Z"/>
+<rect x="118.5" y="117" width="109" height="39" fill="white" stroke="black" stroke-width="0.65"/>
+<text x="173" y="133.485" font-family="Times New Roman" font-size="11" text-anchor="middle" font-weight="bold" font-style="normal">ServicesViewModel</text>
+<text x="173" y="146.885" font-family="Times New Roman" font-size="11" text-anchor="middle" font-weight="normal" font-style="normal">Каталог услуг</text>
+<line x1="173" y1="156" x2="173" y2="172" stroke="black" stroke-width="0.8"/>
+<path d="M 173 176 l -3.3 -6.7 h 6.6 Z"/>
+<rect x="118.5" y="176" width="109" height="39" fill="white" stroke="black" stroke-width="0.65"/>
+<text x="173" y="192.485" font-family="Times New Roman" font-size="11" text-anchor="middle" font-weight="bold" font-style="normal">CatalogRepository</text>
+<text x="173" y="205.885" font-family="Times New Roman" font-size="11" text-anchor="middle" font-weight="normal" font-style="normal">Получение каталога</text>
+<line x1="173" y1="215" x2="173" y2="258" stroke="black" stroke-width="0.8"/>
+<path d="M 173 262 l -3.3 -6.7 h 6.6 Z"/>
+<rect x="118.5" y="262" width="109" height="39" fill="white" stroke="black" stroke-width="0.65"/>
+<text x="173" y="278.485" font-family="Times New Roman" font-size="11" text-anchor="middle" font-weight="bold" font-style="normal">CityApi</text>
+<text x="173" y="291.885" font-family="Times New Roman" font-size="11" text-anchor="middle" font-weight="normal" font-style="normal">Сетевые операции</text>
+<line x1="290" y1="97" x2="290" y2="113" stroke="black" stroke-width="0.8"/>
+<path d="M 290 117 l -3.3 -6.7 h 6.6 Z"/>
+<rect x="235.5" y="117" width="109" height="39" fill="white" stroke="black" stroke-width="0.65"/>
+<text x="290" y="133.485" font-family="Times New Roman" font-size="11" text-anchor="middle" font-weight="bold" font-style="normal">RequestsViewModel</text>
+<text x="290" y="146.885" font-family="Times New Roman" font-size="11" text-anchor="middle" font-weight="normal" font-style="normal">Форма и история</text>
+<line x1="290" y1="156" x2="290" y2="172" stroke="black" stroke-width="0.8"/>
+<path d="M 290 176 l -3.3 -6.7 h 6.6 Z"/>
+<rect x="235.5" y="176" width="109" height="39" fill="white" stroke="black" stroke-width="0.65"/>
+<text x="290" y="192.485" font-family="Times New Roman" font-size="11" text-anchor="middle" font-weight="bold" font-style="normal">RequestsRepository</text>
+<text x="290" y="205.885" font-family="Times New Roman" font-size="11" text-anchor="middle" font-weight="normal" font-style="normal">Заявки и уведомления</text>
+<line x1="290" y1="215" x2="290" y2="258" stroke="black" stroke-width="0.8"/>
+<path d="M 290 262 l -3.3 -6.7 h 6.6 Z"/>
+<rect x="235.5" y="262" width="109" height="39" fill="white" stroke="black" stroke-width="0.65"/>
+<text x="290" y="278.485" font-family="Times New Roman" font-size="11" text-anchor="middle" font-weight="bold" font-style="normal">HistoryDao</text>
+<text x="290" y="291.885" font-family="Times New Roman" font-size="11" text-anchor="middle" font-weight="normal" font-style="normal">Заявки в Room</text>
+<line x1="407" y1="97" x2="407" y2="113" stroke="black" stroke-width="0.8"/>
+<path d="M 407 117 l -3.3 -6.7 h 6.6 Z"/>
+<rect x="352.5" y="117" width="109" height="39" fill="white" stroke="black" stroke-width="0.65"/>
+<text x="407" y="133.485" font-family="Times New Roman" font-size="11" text-anchor="middle" font-weight="bold" font-style="normal">ChatViewModel</text>
+<text x="407" y="146.885" font-family="Times New Roman" font-size="11" text-anchor="middle" font-weight="normal" font-style="normal">Переписка</text>
+<line x1="407" y1="156" x2="407" y2="172" stroke="black" stroke-width="0.8"/>
+<path d="M 407 176 l -3.3 -6.7 h 6.6 Z"/>
+<rect x="352.5" y="176" width="109" height="39" fill="white" stroke="black" stroke-width="0.65"/>
+<text x="407" y="192.485" font-family="Times New Roman" font-size="11" text-anchor="middle" font-weight="bold" font-style="normal">ChatRepository</text>
+<text x="407" y="205.885" font-family="Times New Roman" font-size="11" text-anchor="middle" font-weight="normal" font-style="normal">Сообщения</text>
+<line x1="407" y1="215" x2="407" y2="258" stroke="black" stroke-width="0.8"/>
+<path d="M 407 262 l -3.3 -6.7 h 6.6 Z"/>
+<rect x="352.5" y="262" width="109" height="39" fill="white" stroke="black" stroke-width="0.65"/>
+<text x="407" y="278.485" font-family="Times New Roman" font-size="11" text-anchor="middle" font-weight="bold" font-style="normal">ChatDao</text>
+<text x="407" y="291.885" font-family="Times New Roman" font-size="11" text-anchor="middle" font-weight="normal" font-style="normal">История в Room</text>
+<line x1="83" y1="215" x2="83" y2="238" stroke="black" stroke-width="0.65"/>
+<line x1="83" y1="238" x2="139" y2="238" stroke="black" stroke-width="0.65"/>
+<line x1="139" y1="238" x2="139" y2="258" stroke="black" stroke-width="0.8"/>
+<path d="M 139 262 l -3.3 -6.7 h 6.6 Z"/>
+<line x1="264" y1="215" x2="264" y2="238" stroke="black" stroke-width="0.65"/>
+<line x1="264" y1="238" x2="204" y2="238" stroke="black" stroke-width="0.65"/>
+<line x1="204" y1="238" x2="204" y2="258" stroke="black" stroke-width="0.8"/>
+<path d="M 204 262 l -3.3 -6.7 h 6.6 Z"/>
+<text x="232" y="321.685" font-family="Times New Roman" font-size="11" text-anchor="middle" font-weight="normal" font-style="italic">Запросы идут по стрелкам. Данные возвращаются через Flow и StateFlow.</text>
+<text x="232" y="336.685" font-family="Times New Roman" font-size="11" text-anchor="middle" font-weight="normal" font-style="italic">RouterViewModel хранит стек экранов в SavedStateHandle.</text>
+<text x="232" y="351.685" font-family="Times New Roman" font-size="11" text-anchor="middle" font-weight="normal" font-style="italic">Для обмена сообщениями ChatRepository использует ChatSocket и Ktor Client.</text>
+</svg>
