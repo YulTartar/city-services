@@ -12,8 +12,8 @@ android {
         applicationId = "ru.course.cityservices"
         minSdk = 31
         targetSdk = 37
-        versionCode = 2
-        versionName = "2.0"
+        versionCode = 3
+        versionName = "3.0"
     }
 
     buildTypes {
@@ -45,6 +45,11 @@ dependencies {
     implementation("androidx.room:room-ktx:2.8.4")
     ksp("androidx.room:room-compiler:2.8.4")
     implementation("androidx.datastore:datastore-preferences:1.2.1")
+
+    implementation("io.ktor:ktor-client-cio:3.6.2")
+    implementation("io.ktor:ktor-client-websockets:3.6.2")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.10.0")
+    implementation("androidx.lifecycle:lifecycle-process:2.11.0")
 
     testImplementation("com.lemonappdev:konsist:0.17.3")
     testImplementation("junit:junit:4.13.2")
