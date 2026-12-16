@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import ru.course.cityservices.repository.ChatRepository
+import ru.course.cityservices.model.MessageItem
 
 class ChatViewModel(
     private val userId: Long,
@@ -21,7 +22,7 @@ class ChatViewModel(
     var error by mutableStateOf<String?>(null)
         private set
 
-    fun messages(key: String) = repository.history(userId, key)
+    fun messages(key: String): Flow<List<MessageItem>> = repository.history(userId, key)
 
     fun read(key: String) {
         viewModelScope.launch { repository.read(userId, key) }

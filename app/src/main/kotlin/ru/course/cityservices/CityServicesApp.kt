@@ -30,6 +30,7 @@ fun CityServicesApp(factory: ViewModelProvider.Factory) {
                 else -> key(user.userId) {
                     val catalog: ServicesViewModel = viewModel(factory = factory)
                     val requests: RequestsViewModel = viewModel(key = "requests-${user.userId}", factory = factory)
+                    val chat: ChatViewModel = viewModel(key = "chat-${user.userId}", factory = factory)
                     val routes by router.stack.collectAsState()
                     val services by catalog.services.collectAsState()
                     LaunchedEffect(Unit) { catalog.load() }
@@ -72,7 +73,19 @@ fun CityServicesApp(factory: ViewModelProvider.Factory) {
                                 }
                             }
                         }
-                        Screen.Requests -> RequestsScreen(requests, router::back)
+                        Screen.Requests -> {
+                            val unread by chat.unread.collectAsState()
+                            RequestsScreen(requests, unread, { router.open(Screen.Chat(it)) }, router::back)
+                        }
+                        is Screen.Chat -> {
+                            val history by requests.history.collectAsState()
+                            val request = history.requests.find { it.id == screen.requestKey }
+                            if (request != null) {
+                                ChatScreen(request, chat, router::back)
+                            } else {
+                                TextButton(onClick = router::back) { Text("Вернуться к заявкам") }
+                            }
+                        }
                         Screen.Notifications -> {
                             val history by requests.history.collectAsState()
                             NotificationsScreen(history.notices, requests::read, router::back)

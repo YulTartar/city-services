@@ -5,6 +5,7 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.*
 import ru.course.cityservices.domain.*
+import ru.course.cityservices.model.MessageItem
 import ru.course.cityservices.network.ChatProtocol
 import ru.course.cityservices.network.ChatTransport
 import ru.course.cityservices.storage.*
@@ -17,9 +18,10 @@ class ChatRepository(
 ) {
     val connection = socket.connection
 
-    fun history(userId: Long, key: String) =
+    fun history(userId: Long, key: String): Flow<List<MessageItem>> =
         messages.messages(userId, key).combine(session) { items, user ->
-            if (user?.userId == userId) items else emptyList()
+            if (user?.userId != userId) emptyList()
+            else items.map { MessageItem(it.messageId, it.body, it.createdAt, it.state, it.unread) }
         }
 
     fun unread(userId: Long) = messages.unread(userId).combine(session) { counts, user ->

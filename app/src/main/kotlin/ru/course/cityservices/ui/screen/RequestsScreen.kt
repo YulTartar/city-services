@@ -33,6 +33,8 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.saveable.rememberSaveable
 import ru.course.cityservices.domain.RequestStatus
+import ru.course.cityservices.domain.ChatAccess
+import ru.course.cityservices.domain.chatAccess
 import ru.course.cityservices.model.RequestItem
 import ru.course.cityservices.ui.RequestsViewModel
 import ru.course.cityservices.ui.message
@@ -40,7 +42,12 @@ import ru.course.cityservices.ui.component.StatusBadge
 import ru.course.cityservices.util.TimeFormat
 
 @Composable
-fun RequestsScreen(viewModel: RequestsViewModel, onBack: () -> Unit) {
+fun RequestsScreen(
+    viewModel: RequestsViewModel,
+    unread: Map<String, Int>,
+    onChat: (String) -> Unit,
+    onBack: () -> Unit
+) {
     val history by viewModel.history.collectAsState()
     val filter by viewModel.filter.collectAsState()
     var repeatId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -120,7 +127,10 @@ fun RequestsScreen(viewModel: RequestsViewModel, onBack: () -> Unit) {
             else -> {
                 LazyColumn(modifier = Modifier.weight(weight = 1f)) {
                     items(items = visible, key = { it.id }) { request ->
-                        RequestCard(request, !viewModel.loading, { repeatId = request.id })
+                        RequestCard(
+                            request, !viewModel.loading, { repeatId = request.id },
+                            unread[request.id] ?: 0, { onChat(request.id) }
+                        )
                     }
                 }
             }
@@ -133,6 +143,8 @@ private fun RequestCard(
     request: RequestItem,
     enabled: Boolean,
     onRetry: () -> Unit,
+    unread: Int,
+    onChat: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Card(
@@ -169,6 +181,13 @@ private fun RequestCard(
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            val access = request.status.chatAccess()
+            if (access != ChatAccess.CLOSED && !request.pending && !request.unconfirmed) {
+                val title = if (access == ChatAccess.READ_ONLY) "История переписки" else "Чат с исполнителем"
+                TextButton(onClick = onChat) {
+                    Text(if (unread > 0) "$title ($unread)" else title)
+                }
+            }
         }
     }
 }
