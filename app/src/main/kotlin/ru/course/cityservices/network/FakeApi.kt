@@ -1,6 +1,8 @@
 package ru.course.cityservices.network
 
-import android.util.Log
+import kotlinx.coroutines.CoroutineScope
+import ru.course.cityservices.domain.RequestStatus
+import kotlin.time.Instant
 import kotlinx.coroutines.delay
 import ru.course.cityservices.model.RequestResponse
 import ru.course.cityservices.model.ServiceResponse
@@ -10,7 +12,7 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.milliseconds
 
-class FakeApi : CityApi {
+class FakeApi(scope: CoroutineScope) : CityApi {
 
     private var calls = 0
 
@@ -78,6 +80,16 @@ class FakeApi : CityApi {
         seedDemoRequests()
     }
 
+    private val server = DemoServer(scope, serverRequests.map {
+        RequestDto(it.id.toString(), it.userId, it.serviceId, it.comment, it.address,
+            it.createdAt, requireNotNull(RequestStatus.fromTitle(it.status)))
+    })
+
+    override val events = server.events
+
+    override suspend fun sync(userId: Long, pendingCreates: List<RequestDto>, since: Instant) =
+        server.sync(userId, pendingCreates, since)
+
     private fun seedDemoRequests() {
         val now = Clock.System.now()
 
@@ -124,12 +136,7 @@ class FakeApi : CityApi {
         calls++
 
         if (calls % 11 == 0) {
-            return AuthResponse(
-                success = false,
-                userId = -1L,
-                displayName = "",
-                error = "Сервер авторизации недоступен. Попробуйте позже."
-            )
+            throw IOException("Сервер авторизации недоступен")
         }
 
         val user = users[username.trim()]

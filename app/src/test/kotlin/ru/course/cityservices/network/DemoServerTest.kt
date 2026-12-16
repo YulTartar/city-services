@@ -29,7 +29,7 @@ class DemoServerTest {
     fun missedEventsAreReturnedInOrder() = runTest {
         val api = DemoServer(backgroundScope, listOf(row))
         val cursor = api.sync(1, emptyList(), start).cursor
-        testScheduler.advanceTimeBy(46000)
+        kotlinx.coroutines.delay(46000)
         val delta = api.sync(1, emptyList(), cursor)
         assertEquals(RequestStatus.entries.drop(1), delta.changes.map { it.status })
         assertEquals(emptyList<RequestDto>(), api.sync(1, emptyList(), delta.cursor).changes)
