@@ -1,37 +1,29 @@
 package ru.course.cityservices.network
 
 import java.io.IOException
-import kotlin.time.Clock
-import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.*
 import org.junit.Test
-import ru.course.cityservices.domain.RequestStatus
 
 class FakeApiTest {
     @Test
-    fun fifthCreationTimesOutOnce() = runTest {
-        val api = FakeApi(backgroundScope)
-        val rows = (1..5).map {
-            RequestDto("key-$it", 1, 1, "Заявка номер $it", "Ленина, 12", Clock.System.now(), RequestStatus.CREATED)
+    fun fifthCreationTimesOutAfterFourSuccesses() = runTest {
+        val api = FakeApi()
+        repeat(4) {
+            assertEquals("Создана", api.createRequest(1, 1, "Заявка номер $it", "Ленина, 12").status)
         }
-        var cursor = Instant.DISTANT_PAST
-        for (row in rows.take(4)) {
-            val reply = api.sync(1, listOf(row), cursor)
-            assertTrue(row in reply.changes)
-            cursor = reply.cursor
-        }
+        val before = FakeApi().getRequests(1).size
         try {
-            api.sync(1, listOf(rows.last()), cursor)
+            api.createRequest(1, 1, "Пятая заявка", "Ленина, 12")
             fail("Ожидался тайм-аут")
         } catch (_: IOException) {
-            assertEquals(listOf(rows.last()), api.sync(1, listOf(rows.last()), cursor).changes)
+            assertEquals(before + 5, api.getRequests(1).size)
         }
     }
 
     @Test
     fun catalogAndLogin() = runTest {
-        val api = FakeApi(backgroundScope)
+        val api = FakeApi()
         assertEquals(8, api.getServices().size)
         assertTrue(api.login("RUT", "RUT").success)
         assertFalse(api.login("RUT", "invalid").success)

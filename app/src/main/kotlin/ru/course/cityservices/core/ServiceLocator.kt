@@ -25,7 +25,7 @@ object ServiceLocator {
     private var notificationId = 1L
 
     fun init(context: Context) {
-        api = FakeApi(kotlinx.coroutines.MainScope())
+        api = FakeApi()
         db = Room.databaseBuilder(
             context = context.applicationContext,
             klass = AppDatabase::class.java,

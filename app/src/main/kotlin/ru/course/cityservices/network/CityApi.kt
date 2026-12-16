@@ -3,7 +3,7 @@ package ru.course.cityservices.network
 import ru.course.cityservices.model.RequestResponse
 import ru.course.cityservices.model.ServiceResponse
 
-interface CityApi : SyncProtocol {
+interface CityApi {
 
     suspend fun login(username: String, password: String): AuthResponse
 

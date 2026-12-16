@@ -7,8 +7,22 @@ import org.junit.Assert.*
 import org.junit.Test
 import ru.course.cityservices.analytic.FakeAnalytics
 import ru.course.cityservices.domain.*
-import ru.course.cityservices.network.DemoServer
+import java.io.IOException
+import kotlin.time.Instant
+import kotlinx.coroutines.flow.emptyFlow
+import ru.course.cityservices.network.*
 import ru.course.cityservices.storage.*
+
+private class Replies(var failOnce: Boolean = false) : SyncProtocol {
+    override val events = emptyFlow<RequestDto>()
+    override suspend fun sync(userId: Long, pendingCreates: List<RequestDto>, since: Instant): SyncResponse {
+        if (failOnce) {
+            failOnce = false
+            throw IOException()
+        }
+        return SyncResponse(pendingCreates, since)
+    }
+}
 
 private class MemoryDao : HistoryDao() {
     val rows = MutableStateFlow<List<RequestEntity>>(emptyList())
@@ -43,7 +57,7 @@ class RequestsRepositoryTest {
 
     @Test
     fun pendingSurvivesLostResponse() = runTest {
-        val repo = RequestsRepository(user, DemoServer(backgroundScope, emptyList()) { true }, dao, tracker)
+        val repo = RequestsRepository(user, Replies(true), dao, tracker)
         val invalid = repo.submit(1, "", "") as Outcome.Failure
         assertEquals(2, (invalid.problem as Problem.Invalid).messages.size)
         assertTrue(dao.rows.value.isEmpty())
@@ -58,7 +72,7 @@ class RequestsRepositoryTest {
 
     @Test
     fun onlyValidChangesNotifyOnce() = runTest {
-        val repo = RequestsRepository(user, DemoServer(backgroundScope, emptyList()), dao, tracker)
+        val repo = RequestsRepository(user, Replies(), dao, tracker)
         repo.submit(1, "Лампа погасла", "Мира, 4")
         repo.sync()
         val first = dao.rows.value.single().toDto()
