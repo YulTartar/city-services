@@ -92,4 +92,36 @@ class RequestsRepositoryTest {
         assertEquals(Outcome.Failure(Problem.SignedOut), repo.sync())
         assertEquals(History(), repo.history(1, backgroundScope).first())
     }
+
+    @Test
+    fun offlineQueueAndRemoteConfirmationShareOneRow() = runTest {
+        var online = false
+        val repo = RequestsRepository(user, Replies(), dao, tracker) { online }
+        repo.submit(1, "Не горит фонарь", "Мира, 4")
+        assertEquals(Outcome.Failure(Problem.Offline), repo.sync())
+        val first = dao.rows.value.single()
+        assertEquals(SyncState.PENDING, first.syncState)
+        online = true
+        repo.sync()
+        val confirmed = dao.rows.value.single()
+        assertEquals(42L, confirmed.serverId)
+        val update = confirmed.toDto().copy(clientRequestId = "42", status = RequestStatus.ACCEPTED)
+        repo.onPush(update)
+        repo.onPush(update)
+        assertEquals(first.clientRequestId, dao.rows.value.single().clientRequestId)
+        assertEquals(RequestStatus.ACCEPTED, dao.rows.value.single().status)
+        assertEquals(1, dao.messages.value.size)
+    }
+
+    @Test
+    fun anotherUserCannotRetryUnconfirmedRequest() = runTest {
+        val repo = RequestsRepository(user, Replies(true), dao, tracker)
+        repo.submit(1, "Не горит фонарь", "Мира, 4")
+        repo.sync()
+        val first = dao.rows.value.single()
+        user.value = SessionData("Other", 2, "Other")
+        repo.retry(first.clientRequestId)
+        repo.sync()
+        assertEquals(SyncState.UNCONFIRMED, dao.rows.value.single().syncState)
+    }
 }
