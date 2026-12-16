@@ -1,0 +1,77 @@
+package ru.course.cityservices.repository
+
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.*
+import org.junit.Test
+import ru.course.cityservices.analytic.FakeAnalytics
+import ru.course.cityservices.domain.*
+import ru.course.cityservices.network.DemoServer
+import ru.course.cityservices.storage.*
+
+private class MemoryDao : HistoryDao() {
+    val rows = MutableStateFlow<List<RequestEntity>>(emptyList())
+    val messages = MutableStateFlow<List<NoticeEntity>>(emptyList())
+    override fun forUser(userId: Long) = rows
+    override fun notices(userId: Long) = messages
+    override suspend fun find(userId: Long, id: String) =
+        rows.value.find { it.userId == userId && it.clientRequestId == id }
+
+    override suspend fun pending(userId: Long) =
+        rows.value.filter { it.userId == userId && it.syncState == SyncState.PENDING }
+
+    override suspend fun save(row: RequestEntity) {
+        rows.value = rows.value - listOfNotNull(find(row.userId, row.clientRequestId)).toSet() + row
+    }
+
+    override suspend fun addNotice(notice: NoticeEntity) {
+        messages.value += notice
+    }
+
+    override suspend fun markRead(userId: Long, id: String) {
+        messages.value = messages.value.map {
+            if (it.userId == userId && it.id == id) it.copy(isRead = true) else it
+        }
+    }
+}
+
+class RequestsRepositoryTest {
+    private val user = MutableStateFlow<SessionData?>(SessionData("RUT", 1, "RUT MIIT"))
+    private val dao = MemoryDao()
+    private val tracker = FakeAnalytics()
+
+    @Test
+    fun pendingSurvivesLostResponse() = runTest {
+        val repo = RequestsRepository(user, DemoServer(backgroundScope, emptyList()) { true }, dao, tracker)
+        val invalid = repo.submit(1, "", "") as Outcome.Failure
+        assertEquals(2, (invalid.problem as Problem.Invalid).messages.size)
+        assertTrue(dao.rows.value.isEmpty())
+        repo.submit(1, "Лампа погасла", "Мира, 4")
+        val key = dao.rows.value.single().clientRequestId
+        assertEquals(Outcome.Failure(Problem.Offline), repo.sync())
+        assertEquals(SyncState.PENDING, dao.rows.value.single().syncState)
+        repo.sync()
+        assertEquals(key, dao.rows.value.single().clientRequestId)
+        assertEquals(SyncState.SYNCED, dao.rows.value.single().syncState)
+    }
+
+    @Test
+    fun onlyValidChangesNotifyOnce() = runTest {
+        val repo = RequestsRepository(user, DemoServer(backgroundScope, emptyList()), dao, tracker)
+        repo.submit(1, "Лампа погасла", "Мира, 4")
+        repo.sync()
+        val first = dao.rows.value.single().toDto()
+        repo.onPush(first.copy(userId = 2))
+        repo.onPush(first.copy(status = RequestStatus.DONE))
+        assertEquals(RequestStatus.CREATED, dao.rows.value.single().status)
+        assertTrue(dao.messages.value.isEmpty())
+        repeat(2) { repo.onPush(first.copy(status = RequestStatus.ACCEPTED)) }
+        val message = dao.messages.value.single()
+        repo.markRead(message.id)
+        assertTrue(dao.messages.value.single().isRead)
+        user.value = null
+        assertEquals(Outcome.Failure(Problem.SignedOut), repo.sync())
+        assertEquals(History(), repo.history(1, backgroundScope).first())
+    }
+}
