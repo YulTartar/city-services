@@ -21,6 +21,7 @@ import ru.course.cityservices.repository.AuthRepository
 import ru.course.cityservices.repository.CatalogRepository
 import ru.course.cityservices.repository.RequestsRepository
 import ru.course.cityservices.storage.CityDatabase
+import ru.course.cityservices.storage.ChatMigration
 import ru.course.cityservices.storage.HistoryMigration
 import ru.course.cityservices.storage.SessionStore
 import ru.course.cityservices.ui.LoginViewModel
@@ -38,7 +39,7 @@ class CityApplication : Application() {
         val api = FakeApi()
         val analytics = LogAnalytics()
         val database = Room.databaseBuilder(this, CityDatabase::class.java, "city-services.db")
-            .addMigrations(HistoryMigration)
+            .addMigrations(HistoryMigration, ChatMigration)
             .build()
         val network = getSystemService(ConnectivityManager::class.java)
         val auth = AuthRepository(api, SessionStore(this), analytics)
