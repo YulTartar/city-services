@@ -4,7 +4,6 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import ru.course.cityservices.core.ServiceLocator
 import ru.course.cityservices.ui.theme.CityServicesTheme
 
 class MainActivity : ComponentActivity() {
@@ -13,11 +12,11 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 
-        ServiceLocator.init(context = this)
+        val factory = (application as CityApplication).factory
 
         setContent {
             CityServicesTheme {
-                CityServicesApp()
+                CityServicesApp(factory)
             }
         }
     }

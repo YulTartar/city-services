@@ -28,45 +28,37 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.compose.viewModel
-import kotlinx.coroutines.launch
-import ru.course.cityservices.core.ServiceLocator
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.saveable.rememberSaveable
 import ru.course.cityservices.domain.RequestStatus
-import ru.course.cityservices.model.RequestResponse
+import ru.course.cityservices.model.RequestItem
+import ru.course.cityservices.ui.RequestsViewModel
+import ru.course.cityservices.ui.message
 import ru.course.cityservices.ui.component.StatusBadge
 import ru.course.cityservices.util.TimeFormat
 
-class RequestsViewModel : ViewModel() {
-
-    var requests by mutableStateOf<List<RequestResponse>>(value = emptyList())
-        private set
-
-    var loading by mutableStateOf(value = false)
-        private set
-
-    fun load() {
-        viewModelScope.launch {
-            loading = true
-
-            requests = ServiceLocator.loadLocalRequests()
-
-            ServiceLocator.refreshRequests()
-
-            requests = ServiceLocator.loadLocalRequests()
-            loading = false
-        }
-    }
-}
-
 @Composable
-fun RequestsScreen(onBack: () -> Unit) {
-    val viewModel: RequestsViewModel = viewModel()
-    var filter by remember { mutableStateOf(value = "Все") }
+fun RequestsScreen(viewModel: RequestsViewModel, onBack: () -> Unit) {
+    val history by viewModel.history.collectAsState()
+    val filter by viewModel.filter.collectAsState()
+    var repeatId by rememberSaveable { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(Unit) {
-        viewModel.load()
+    LaunchedEffect(Unit) { viewModel.refresh() }
+
+    repeatId?.let { key ->
+        AlertDialog(
+            onDismissRequest = { repeatId = null },
+            title = { Text("Повторить отправку?") },
+            text = { Text("Сервер мог принять заявку. Проверьте историю, чтобы не отправить её дважды.") },
+            confirmButton = {
+                TextButton(onClick = { repeatId = null; viewModel.refresh(key) }, enabled = !viewModel.loading) {
+                    Text("Отправить ещё раз")
+                }
+            },
+            dismissButton = { TextButton(onClick = { repeatId = null }) { Text("Отмена") } }
+        )
     }
 
     Column(
@@ -80,6 +72,9 @@ fun RequestsScreen(onBack: () -> Unit) {
                 text = "Мои заявки",
                 style = MaterialTheme.typography.headlineSmall,
             )
+            TextButton(onClick = { viewModel.refresh() }, enabled = !viewModel.loading) {
+                Text("Обновить")
+            }
             TextButton(onClick = onBack) {
                 Text(text = "Назад")
             }
@@ -88,14 +83,16 @@ fun RequestsScreen(onBack: () -> Unit) {
 
         StatusFilterChips(
             options = listOf("Все") + RequestStatus.entries.map { entry -> entry.title },
-            selected = filter,
-            onSelect = { newFilter -> filter = newFilter }
+            selected = filter?.title ?: "Все",
+            onSelect = { newFilter -> viewModel.select(RequestStatus.fromTitle(newFilter)) }
         )
         Spacer(modifier = Modifier.height(height = 8.dp))
 
-        val visible = viewModel.requests
-            .filter { request -> filter == "Все" || request.status == filter }
-            .sortedByDescending { response -> response.createdAt }
+        val visible = remember(history.requests, filter) {
+            history.requests.filter { filter == null || it.status == filter }
+        }
+        (history.error ?: viewModel.error)?.let { Text(it.message(), color = MaterialTheme.colorScheme.error) }
+        if (viewModel.loading && visible.isNotEmpty()) LinearProgressIndicator(Modifier.fillMaxWidth())
 
         when {
             viewModel.loading && visible.isEmpty() -> {
@@ -122,8 +119,8 @@ fun RequestsScreen(onBack: () -> Unit) {
 
             else -> {
                 LazyColumn(modifier = Modifier.weight(weight = 1f)) {
-                    items(items = visible) { request ->
-                        RequestCard(request = request)
+                    items(items = visible, key = { it.id }) { request ->
+                        RequestCard(request, !viewModel.loading, { repeatId = request.id })
                     }
                 }
             }
@@ -133,7 +130,9 @@ fun RequestsScreen(onBack: () -> Unit) {
 
 @Composable
 private fun RequestCard(
-    request: RequestResponse,
+    request: RequestItem,
+    enabled: Boolean,
+    onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Card(
@@ -145,10 +144,15 @@ private fun RequestCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     modifier = Modifier.weight(weight = 1f),
-                    text = "Заявка №${request.id}",
+                    text = "Заявка №${request.number}",
                     style = MaterialTheme.typography.titleSmall,
                 )
-                StatusBadge(statusTitle = request.status)
+                StatusBadge(request.status)
+            }
+            if (request.pending) Text("Ожидает отправки")
+            if (request.unconfirmed) {
+                Text("Отправка не подтверждена", color = MaterialTheme.colorScheme.error)
+                TextButton(onClick = onRetry, enabled = enabled) { Text("Повторить отправку") }
             }
             Spacer(modifier = Modifier.height(height = 4.dp))
             Text(

@@ -1,99 +1,83 @@
 package ru.course.cityservices
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Scaffold
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import ru.course.cityservices.core.ServiceLocator
-import ru.course.cityservices.state.AppState
-import ru.course.cityservices.ui.screen.LoginScreen
-import ru.course.cityservices.ui.screen.NotificationsScreen
-import ru.course.cityservices.ui.screen.RequestsScreen
-import ru.course.cityservices.ui.screen.ServiceDetailScreen
-import ru.course.cityservices.ui.screen.ServicesScreen
-import kotlin.time.Duration.Companion.seconds
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.compose.viewModel
+import ru.course.cityservices.ui.*
+import ru.course.cityservices.ui.screen.*
 
 @Composable
-fun CityServicesApp() {
-    var screen by remember { mutableStateOf("splash") }
-    val scope = rememberCoroutineScope()
-
-    LaunchedEffect(Unit) {
-        val restored = ServiceLocator.restoreSession()
-
-        screen = if (restored) "services" else "login"
-    }
-
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(duration = 30.seconds)
-
-            if (AppState.isLoggedIn) {
-                ServiceLocator.refreshRequests()
-            }
-        }
-    }
-
-    Scaffold { innerPadding ->
-        Box(modifier = Modifier.padding(paddingValues = innerPadding)) {
-            when (screen) {
-                "splash" -> SplashScreen()
-
-                "login" -> LoginScreen(onLoggedIn = { screen = "services" })
-
-                "services" -> ServicesScreen(
-                    onOpen = { service ->
-                        AppState.selectedService = service
-                        screen = "service"
-                    },
-                    onRequests = { screen = "requests" },
-                    onNotifications = { screen = "notifications" },
-                    onLogout = {
-                        scope.launch { ServiceLocator.logout() }
-                        screen = "login"
+fun CityServicesApp(factory: ViewModelProvider.Factory) {
+    val login: LoginViewModel = viewModel(factory = factory)
+    val router: RouterViewModel = viewModel()
+    val session by login.session.collectAsState()
+    Scaffold { padding ->
+        Box(Modifier.fillMaxSize().padding(padding).imePadding(), contentAlignment = Alignment.Center) {
+            val user = session
+            when {
+                login.restoring -> CircularProgressIndicator()
+                user == null -> {
+                    LaunchedEffect(Unit) { router.reset() }
+                    LoginScreen(login)
+                }
+                else -> key(user.userId) {
+                    val catalog: ServicesViewModel = viewModel(factory = factory)
+                    val requests: RequestsViewModel = viewModel(key = "requests-${user.userId}", factory = factory)
+                    val routes by router.stack.collectAsState()
+                    val services by catalog.services.collectAsState()
+                    LaunchedEffect(Unit) { catalog.load() }
+                    BackHandler(enabled = routes.size > 1) {
+                        if (!requests.sending) router.back()
                     }
-                )
-
-                "service" -> {
-                    val service = AppState.selectedService
-
-                    if (service != null) {
-                        ServiceDetailScreen(
-                            service = service,
-                            onBack = { screen = "services" },
-                            onCreated = { screen = "requests" }
-                        )
-                    } else {
-                        screen = "services"
+                    when (val screen = routes.last()) {
+                        Screen.Catalog -> {
+                            val history by requests.history.collectAsState()
+                            ServicesScreen(
+                                services, user.displayName, history.notices.count { !it.isRead },
+                                catalog.loading, (login.error ?: catalog.error ?: history.error)?.message(),
+                                catalog::load,
+                                onOpen = {
+                                    requests.clearForm()
+                                    catalog.opened(it.id)
+                                    router.open(Screen.Detail(it.id))
+                                },
+                                onRequests = { router.open(Screen.Requests) },
+                                onNotifications = { router.open(Screen.Notifications) },
+                                onLogout = {
+                                    requests.select(null)
+                                    requests.clearForm()
+                                    login.logout()
+                                }
+                            )
+                        }
+                        is Screen.Detail -> {
+                            val service = services.find { it.id == screen.serviceId }
+                            when {
+                                service != null -> ServiceDetailScreen(service, requests, router::back) {
+                                    requests.select(null)
+                                    router.open(Screen.Requests)
+                                }
+                                catalog.loading -> CircularProgressIndicator()
+                                else -> Column {
+                                    Text(catalog.error?.message() ?: "Услуга недоступна")
+                                    Button(onClick = catalog::load) { Text("Повторить") }
+                                    TextButton(onClick = router::back) { Text("Назад") }
+                                }
+                            }
+                        }
+                        Screen.Requests -> RequestsScreen(requests, router::back)
+                        Screen.Notifications -> {
+                            val history by requests.history.collectAsState()
+                            NotificationsScreen(history.notices, requests::read, router::back)
+                        }
                     }
                 }
-
-                "requests" -> RequestsScreen(onBack = { screen = "services" })
-
-                "notifications" -> NotificationsScreen(onBack = { screen = "services" })
             }
         }
-    }
-}
-
-@Composable
-private fun SplashScreen() {
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center,
-    ) {
-        CircularProgressIndicator()
     }
 }

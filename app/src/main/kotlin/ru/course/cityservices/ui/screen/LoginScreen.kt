@@ -25,33 +25,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.compose.viewModel
-import kotlinx.coroutines.launch
-import ru.course.cityservices.core.ServiceLocator
-
-class LoginViewModel : ViewModel() {
-
-    fun login(username: String, password: String, onResult: (String?) -> Unit) {
-        viewModelScope.launch {
-            onResult(ServiceLocator.login(username = username, password = password))
-        }
-    }
-}
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import ru.course.cityservices.ui.LoginViewModel
+import ru.course.cityservices.ui.message
 
 @Composable
-fun LoginScreen(onLoggedIn: () -> Unit) {
-    val viewModel: LoginViewModel = viewModel()
-
-    var username by remember { mutableStateOf(value = "") }
-    var password by remember { mutableStateOf(value = "") }
-    var error by remember { mutableStateOf<String?>(value = null) }
-    var loading by remember { mutableStateOf(value = false) }
+fun LoginScreen(viewModel: LoginViewModel) {
+    var username by rememberSaveable { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    val error = viewModel.error?.message()
+    val loading = viewModel.loading
 
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(all = 24.dp),
         verticalArrangement = Arrangement.Center
     ) {
@@ -89,20 +79,7 @@ fun LoginScreen(onLoggedIn: () -> Unit) {
         Spacer(modifier = Modifier.height(height = 16.dp))
         Button(
             modifier = Modifier.fillMaxWidth(),
-            onClick = {
-                if (username.isBlank() || password.isBlank()) {
-                    error = "Заполните имя пользователя и пароль"
-                } else {
-                    loading = true
-                    error = null
-
-                    viewModel.login(username = username, password = password) { result ->
-                        loading = false
-
-                        if (result == null) onLoggedIn() else error = result
-                    }
-                }
-            },
+            onClick = { viewModel.login(username, password) },
             enabled = !loading,
         ) {
             if (loading) {
