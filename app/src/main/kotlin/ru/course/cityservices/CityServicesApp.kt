@@ -22,7 +22,9 @@ fun CityServicesApp(factory: ViewModelProvider.Factory) {
             when {
                 login.restoring -> CircularProgressIndicator()
                 user == null -> {
-                    LaunchedEffect(Unit) { router.reset() }
+                    LaunchedEffect(Unit) {
+                        if (login.session.value == null) router.reset()
+                    }
                     LoginScreen(login)
                 }
                 else -> key(user.userId) {
