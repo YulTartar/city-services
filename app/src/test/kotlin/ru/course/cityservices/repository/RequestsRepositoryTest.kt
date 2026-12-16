@@ -22,7 +22,7 @@ private class Replies(var failOnce: Boolean = false) : SyncProtocol {
     }
 }
 
-private class MemoryDao : HistoryDao() {
+internal class MemoryDao : HistoryDao() {
     val rows = MutableStateFlow<List<RequestEntity>>(emptyList())
     val messages = MutableStateFlow<List<NoticeEntity>>(emptyList())
     override fun forUser(userId: Long) = rows
